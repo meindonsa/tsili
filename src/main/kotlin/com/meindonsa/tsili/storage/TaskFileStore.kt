@@ -2,6 +2,7 @@ package com.meindonsa.tsili.storage
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.meindonsa.tsili.model.Task
 import com.meindonsa.tsili.model.TaskDocument
@@ -23,6 +24,8 @@ class TaskStoreException(message: String, cause: Throwable? = null) : Exception(
  *   un lecteur voit donc toujours l'ancienne ou la nouvelle version complète.
  * - Modification sous verrou exclusif (fichier `<nom>.lock`) : deux IDE ouvertes en même
  *   temps ne peuvent pas s'écraser, chacune relit la dernière version avant d'écrire.
+ * - Champs inconnus conservés : une IDE dont le plugin est plus ancien n'efface pas ce qu'une
+ *   version plus récente a ajouté.
  *
  * Opérations bloquantes : à utiliser hors EDT, et une seule à la fois par processus
  * (deux verrous du même processus sur le même fichier lèveraient une exception).
@@ -53,7 +56,7 @@ class TaskFileStore(val file: Path) {
         }
         if (text.isBlank()) return TaskDocument()
         return try {
-            gson.fromJson(text, TaskDocument::class.java) ?: TaskDocument()
+            gson.fromJson(text, JsonObject::class.java)?.let { parse(it) } ?: TaskDocument()
         } catch (e: JsonParseException) {
             throw TaskStoreException(
                 "Le fichier des tâches est illisible : $file. Corrige-le ou supprime-le ; il ne sera pas modifié d'ici là.",
@@ -68,7 +71,7 @@ class TaskFileStore(val file: Path) {
         FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
             channel.lock().use {
                 val current = load()
-                val next = TaskDocument(updatedAt = System.currentTimeMillis(), tasks = change(current.taskList))
+                val next = current.copy(updatedAt = System.currentTimeMillis(), tasks = change(current.taskList))
                 write(next)
                 next
             }
@@ -100,7 +103,7 @@ class TaskFileStore(val file: Path) {
     private fun write(document: TaskDocument) {
         val temp = Files.createTempFile(file.parent, "${file.fileName}.", ".tmp")
         try {
-            Files.writeString(temp, gson.toJson(document))
+            Files.writeString(temp, gson.toJson(toJson(document)))
             try {
                 Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (_: AtomicMoveNotSupportedException) {
@@ -111,7 +114,28 @@ class TaskFileStore(val file: Path) {
         }
     }
 
+    private fun parse(json: JsonObject): TaskDocument {
+        val tasks = json.get("tasks")?.takeIf { it.isJsonArray }?.asJsonArray?.filter { it.isJsonObject }?.map {
+            gson.fromJson(it, Task::class.java).copy(extra = unknownFields(it.asJsonObject, taskFields))
+        }
+        return gson.fromJson(json, TaskDocument::class.java).copy(tasks = tasks, extra = unknownFields(json, documentFields))
+    }
+
+    private fun toJson(document: TaskDocument): JsonObject {
+        val json = gson.toJsonTree(document).asJsonObject
+        document.extra.forEach { (name, value) -> json.add(name, value) }
+        document.taskList.zip(json.getAsJsonArray("tasks")).forEach { (task, element) ->
+            task.extra.forEach { (name, value) -> element.asJsonObject.add(name, value) }
+        }
+        return json
+    }
+
+    private fun unknownFields(json: JsonObject, known: Set<String>) = json.asMap().filterKeys { it !in known }.toMap()
+
     private companion object {
         val gson: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+
+        val taskFields = setOf("id", "title", "done", "ide", "createdAt", "updatedAt")
+        val documentFields = setOf("version", "updatedAt", "tasks")
     }
 }
