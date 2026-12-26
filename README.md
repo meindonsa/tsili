@@ -63,3 +63,7 @@ Une version avec un suffixe (`1.1.0-beta.1`) est publiée en préversion.
 
 La documentation complète (stockage, accès simultanés, format des données, architecture)
 est dans [PLUGIN.md](PLUGIN.md).
+
+## Licence
+
+Copyright 2026 meindonsa. Tsili est distribué sous licence [Apache 2.0](LICENSE).
