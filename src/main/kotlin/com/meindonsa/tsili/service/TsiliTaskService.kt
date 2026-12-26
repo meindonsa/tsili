@@ -1,5 +1,6 @@
 package com.meindonsa.tsili.service
 
+import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationNamesInfo
@@ -52,6 +53,19 @@ class TsiliTaskService : Disposable {
     var tasksFile: Path = store.file
         private set
 
+    /** Dernières tâches supprimées, tant que la suppression peut être annulée. */
+    @Volatile
+    var lastDeleted: List<Task> = emptyList()
+        private set
+
+    /** Masquer les tâches terminées : préférence propre à cette IDE. */
+    var hideDone: Boolean
+        get() = PropertiesComponent.getInstance().getBoolean(HIDE_DONE_KEY)
+        set(value) {
+            PropertiesComponent.getInstance().setValue(HIDE_DONE_KEY, value)
+            notifyListeners()
+        }
+
     private val watcher = AppExecutorUtil.getAppScheduledExecutorService()
         .scheduleWithFixedDelay({ checkForExternalChanges() }, WATCH_DELAY_S, WATCH_DELAY_S, TimeUnit.SECONDS)
 
@@ -83,18 +97,56 @@ class TsiliTaskService : Disposable {
         }
     }
 
-    fun setDone(task: Task, done: Boolean) {
-        // Affichage immédiat, avant l'écriture
-        tasks = tasks.map { if (it.id == task.id) it.copy(done = done) else it }
-        notifyListeners()
-        run(onError = { tasks = tasks.map { if (it.id == task.id) it.copy(done = task.done) else it } }) {
-            val now = Instant.now().toString()
-            write { list -> list.map { if (it.id == task.id) it.copy(done = done, updatedAt = now) else it } }
+    fun setDone(task: Task, done: Boolean) = change(task.id, { it.copy(done = done) }, { it.copy(done = task.done) })
+
+    fun rename(task: Task, title: String) {
+        val text = title.trim()
+        if (text.isEmpty()) return
+        change(task.id, { it.copy(title = text) }, { it.copy(title = task.title) })
+    }
+
+    /** Supprime [deleted] ; [undoDelete] peut les rétablir pendant quelques secondes. */
+    fun delete(deleted: List<Task>) = run {
+        val ids = deleted.mapTo(HashSet()) { it.id }
+        var removed = emptyList<Task>()
+        write { list ->
+            val (gone, kept) = list.partition { it.id in ids }
+            removed = gone
+            kept
+        }
+        if (removed.isNotEmpty()) offerUndo(removed)
+    }
+
+    fun undoDelete() {
+        val restored = lastDeleted.ifEmpty { return }
+        lastDeleted = emptyList()
+        run(onError = { lastDeleted = restored }) {
+            write { list ->
+                val known = list.mapTo(HashSet()) { it.id }
+                list + restored.filter { it.id !in known }
+            }
         }
     }
 
-    fun delete(task: Task) = run {
-        write { list -> list.filterNot { it.id == task.id } }
+    private fun offerUndo(removed: List<Task>) {
+        lastDeleted = removed
+        AppExecutorUtil.getAppScheduledExecutorService().schedule({
+            // Une suppression plus récente a son propre délai
+            if (lastDeleted === removed) {
+                lastDeleted = emptyList()
+                notifyListeners()
+            }
+        }, UNDO_DELAY_S, TimeUnit.SECONDS)
+    }
+
+    /** Affiche [apply] tout de suite, puis l'enregistre ; [revert] rétablit l'affichage si l'écriture échoue. */
+    private fun change(id: String, apply: (Task) -> Task, revert: (Task) -> Task) {
+        tasks = tasks.map { if (it.id == id) apply(it) else it }
+        notifyListeners()
+        run(onError = { tasks = tasks.map { if (it.id == id) revert(it) else it } }) {
+            val now = Instant.now().toString()
+            write { list -> list.map { if (it.id == id) apply(it).copy(updatedAt = now) else it } }
+        }
     }
 
     /**
@@ -185,6 +237,8 @@ class TsiliTaskService : Disposable {
 
     companion object {
         private const val WATCH_DELAY_S = 2L
+        private const val UNDO_DELAY_S = 10L
+        private const val HIDE_DONE_KEY = "com.meindonsa.tsili.hideDone"
 
         fun getInstance(): TsiliTaskService = service()
     }

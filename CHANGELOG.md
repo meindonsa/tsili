@@ -6,7 +6,15 @@
 
 ### Ajouté
 
+- Modifier une tâche : double-clic sur son titre (ou F2 sur la case). Entrée valide, Échap annule.
+- Annuler une suppression pendant 10 secondes.
+- Masquer les tâches terminées, ou les effacer toutes d'un coup, depuis la barre d'outils.
+
 ### Modifié
+
+- Les titres longs s'affichent en entier, sur plusieurs lignes.
+- Une tâche se coche avec sa case, et non plus en cliquant sur son titre.
+- Les informations ajoutées au fichier par une version plus récente de Tsili, installée dans une autre IDE, sont conservées.
 
 ### Corrigé
 

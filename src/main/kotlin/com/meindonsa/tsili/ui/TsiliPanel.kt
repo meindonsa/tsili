@@ -3,15 +3,15 @@ package com.meindonsa.tsili.ui
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.SimpleToolWindowPanel
-import com.intellij.openapi.ui.popup.IconButton
 import com.intellij.openapi.util.text.StringUtil
-import com.intellij.ui.InplaceButton
-import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextField
@@ -24,9 +24,10 @@ import com.meindonsa.tsili.service.TsiliTaskService
 import com.meindonsa.tsili.service.TsiliTaskService.Status
 import com.meindonsa.tsili.settings.TsiliConfigurable
 import java.awt.BorderLayout
+import java.awt.Rectangle
 import javax.swing.JButton
-import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.Scrollable
 
 /** Contenu de la tool window : saisie en haut, tâches groupées par IDE, erreurs en bas. */
 class TsiliPanel(parent: Disposable) : SimpleToolWindowPanel(true, true) {
@@ -39,6 +40,33 @@ class TsiliPanel(parent: Disposable) : SimpleToolWindowPanel(true, true) {
     private val statusLabel = JBLabel().apply {
         foreground = UIUtil.getErrorForeground()
         border = JBUI.Borders.empty(4, 8)
+    }
+
+    private val undoLabel = JBLabel()
+    private val undoBar = JPanel(BorderLayout(JBUI.scale(8), 0)).apply {
+        border = JBUI.Borders.empty(4, 8)
+        isVisible = false
+        add(undoLabel, BorderLayout.CENTER)
+        add(ActionLink("Annuler") { service.undoDelete() }, BorderLayout.EAST)
+    }
+
+    /** Ligne en cours de modification. */
+    private var editingRow: TaskRow? = null
+
+    private val rowListener = object : TaskRow.Listener {
+        override fun toggled(task: Task, done: Boolean) = service.setDone(task, done)
+        override fun renamed(task: Task, title: String) = service.rename(task, title)
+        override fun deleted(task: Task) = service.delete(listOf(task))
+
+        override fun editing(row: TaskRow, active: Boolean) {
+            if (active) {
+                editingRow?.stopEditing(save = true)
+                editingRow = row
+            } else if (editingRow === row) {
+                editingRow = null
+                render()
+            }
+        }
     }
 
     init {
@@ -56,11 +84,14 @@ class TsiliPanel(parent: Disposable) : SimpleToolWindowPanel(true, true) {
         }
 
         // listPanel en NORTH pour que les tâches restent collées en haut
-        val scrollContent = JPanel(BorderLayout()).apply { add(listPanel, BorderLayout.NORTH) }
+        val scrollContent = ViewportWidthPanel().apply { add(listPanel, BorderLayout.NORTH) }
         setContent(JPanel(BorderLayout()).apply {
             add(inputRow, BorderLayout.NORTH)
             add(JBScrollPane(scrollContent).apply { border = JBUI.Borders.empty() }, BorderLayout.CENTER)
-            add(statusLabel, BorderLayout.SOUTH)
+            add(JPanel(BorderLayout()).apply {
+                add(undoBar, BorderLayout.NORTH)
+                add(statusLabel, BorderLayout.SOUTH)
+            }, BorderLayout.SOUTH)
         })
 
         service.addListener(parent) { render() }
@@ -76,56 +107,60 @@ class TsiliPanel(parent: Disposable) : SimpleToolWindowPanel(true, true) {
     }
 
     private fun render() {
+        // Pendant une saisie, la liste reste en place ; elle est reconstruite à la fin
+        if (editingRow == null) renderTasks()
+
+        val deleted = service.lastDeleted
+        undoLabel.text = if (deleted.size > 1) "${deleted.size} tâches supprimées." else "Tâche supprimée."
+        undoBar.isVisible = deleted.isNotEmpty()
+
+        val error = (service.status as? Status.Error)?.message
+        statusLabel.text = error?.let { "<html>${StringUtil.escapeXmlEntities(it)}</html>" }.orEmpty()
+        statusLabel.isVisible = error != null
+    }
+
+    private fun renderTasks() {
         listPanel.removeAll()
 
-        val current = service.currentIde
-        // L'IDE courante en premier, puis les autres par ordre alphabétique
-        val groups = service.tasks
-            .groupBy { it.ide.ifBlank { "Autre" } }
-            .toSortedMap(compareBy<String>({ it != current }, { it.lowercase() }))
-
+        val groups = taskGroups(service.tasks, service.currentIde, service.hideDone)
         if (groups.isEmpty()) {
-            listPanel.add(JBLabel("Aucune tâche pour le moment.").apply {
+            val text = if (service.tasks.isEmpty()) "Aucune tâche pour le moment." else "Toutes les tâches sont terminées."
+            listPanel.add(JBLabel(text).apply {
                 foreground = UIUtil.getContextHelpForeground()
                 border = JBUI.Borders.emptyTop(8)
             })
         }
 
-        groups.forEach { (ide, tasks) ->
-            val doneCount = tasks.count { it.done }
-            listPanel.add(JBLabel("$ide  ($doneCount/${tasks.size})").apply {
+        groups.forEach { group ->
+            listPanel.add(JBLabel("${group.ide}  (${group.doneCount}/${group.total})").apply {
                 font = JBFont.label().asBold()
                 border = JBUI.Borders.emptyTop(10)
             })
-            tasks.sortedWith(compareBy<Task>({ it.done }, { it.createdAt }))
-                .forEach { listPanel.add(taskRow(it)) }
+            group.tasks.forEach { listPanel.add(TaskRow(it, rowListener)) }
         }
-
-        val error = (service.status as? Status.Error)?.message
-        statusLabel.text = error?.let { "<html>${StringUtil.escapeXmlEntities(it)}</html>" }.orEmpty()
-        statusLabel.isVisible = error != null
 
         listPanel.revalidate()
         listPanel.repaint()
     }
 
-    private fun taskRow(task: Task): JComponent {
-        val checkBox = JBCheckBox(task.title, task.done).apply {
-            isOpaque = false
-            if (task.done) foreground = UIUtil.getInactiveTextColor()
-            addActionListener { service.setDone(task, isSelected) }
-        }
-        val deleteButton = InplaceButton(IconButton("Supprimer", TsiliIcons.Delete, TsiliIcons.DeleteHover)) { service.delete(task) }
-        return JPanel(BorderLayout()).apply {
-            isOpaque = false
-            add(checkBox, BorderLayout.CENTER)
-            add(deleteButton, BorderLayout.EAST)
-        }
-    }
-
     private fun createToolbarActions() = DefaultActionGroup(
         object : DumbAwareAction("Rafraîchir", "Relire le fichier des tâches", AllIcons.Actions.Refresh) {
             override fun actionPerformed(e: AnActionEvent) = service.reload()
+        },
+        object : DumbAwareToggleAction("Masquer les tâches terminées", null, AllIcons.Actions.ToggleVisibility) {
+            override fun getActionUpdateThread() = ActionUpdateThread.BGT
+            override fun isSelected(e: AnActionEvent) = service.hideDone
+            override fun setSelected(e: AnActionEvent, state: Boolean) {
+                service.hideDone = state
+            }
+        },
+        object : DumbAwareAction("Effacer les tâches terminées", "Supprimer les tâches terminées de toutes les IDE", AllIcons.Actions.GC) {
+            override fun getActionUpdateThread() = ActionUpdateThread.BGT
+            override fun update(e: AnActionEvent) {
+                e.presentation.isEnabled = service.tasks.any { it.done }
+            }
+
+            override fun actionPerformed(e: AnActionEvent) = service.delete(service.tasks.filter { it.done })
         },
         object : DumbAwareAction("Paramètres", "Choisir l'emplacement du fichier des tâches", AllIcons.General.Settings) {
             override fun actionPerformed(e: AnActionEvent) {
@@ -133,4 +168,13 @@ class TsiliPanel(parent: Disposable) : SimpleToolWindowPanel(true, true) {
             }
         },
     )
+}
+
+/** Contenu défilant qui garde la largeur visible : les titres longs passent à la ligne au lieu de déborder. */
+private class ViewportWidthPanel : JPanel(BorderLayout()), Scrollable {
+    override fun getPreferredScrollableViewportSize() = preferredSize
+    override fun getScrollableTracksViewportWidth() = true
+    override fun getScrollableTracksViewportHeight() = false
+    override fun getScrollableUnitIncrement(visible: Rectangle, orientation: Int, direction: Int) = JBUI.scale(20)
+    override fun getScrollableBlockIncrement(visible: Rectangle, orientation: Int, direction: Int) = visible.height
 }
