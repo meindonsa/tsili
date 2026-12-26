@@ -5,6 +5,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.meindonsa.tsili.model.Task
@@ -67,6 +68,7 @@ class TsiliTaskService : Disposable {
     /** Relit le fichier (et l'emplacement choisi dans les paramètres). */
     fun reload() = run {
         useLocation(TsiliLocation.tasksFile())
+        importFlatpakTasks()
         load()
     }
 
@@ -112,6 +114,16 @@ class TsiliTaskService : Disposable {
             store.update { existing }
         }
         load()
+    }
+
+    /** Reprend les tâches que Tsili 1.0.0 enregistrait à part dans une IDE installée via Flatpak. */
+    private fun importFlatpakTasks() {
+        val file = TsiliLocation.flatpakTasksFile ?: return
+        try {
+            store.importFrom(TaskFileStore(file))
+        } catch (e: TaskStoreException) {
+            thisLogger().warn("Tâches non reprises depuis $file", e)
+        }
     }
 
     private fun useLocation(file: Path) {

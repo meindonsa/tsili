@@ -116,6 +116,37 @@ class TaskFileStoreTest {
             TsiliLocation.jetbrainsConfigRoot("Windows 11", mapOf("APPDATA" to "C:\\Users\\u\\AppData\\Roaming"), home),
         )
     }
+
+    @Test
+    fun `IDE Flatpak - dossier commun seulement si elle y a accès`() {
+        val home = "/home/u"
+        val sandbox = "/home/u/.var/app/com.jetbrains.IDE/config"
+        val env = mapOf("XDG_CONFIG_HOME" to sandbox)
+        fun root(filesystems: String, env: Map<String, String>) =
+            TsiliLocation.jetbrainsConfigRoot("Linux", env, home, "[Context]\nshared=network;ipc;\n$filesystems\n")
+
+        assertEquals(Path.of("/home/u/.config/JetBrains"), root("filesystems=home;", env))
+        assertEquals(Path.of("/home/u/.config/JetBrains"), root("filesystems=xdg-download;host:rw;", env))
+        assertEquals(Path.of("/xdg/JetBrains"), root("filesystems=home;", env + ("HOST_XDG_CONFIG_HOME" to "/xdg")))
+        assertEquals(Path.of(sandbox, "JetBrains"), root("filesystems=home:ro;xdg-download;", env))
+        assertEquals(Path.of(sandbox, "JetBrains"), root("sockets=x11;", env))
+    }
+
+    @Test
+    fun `importFrom reprend une seule fois les tâches absentes`() {
+        val store = store()
+        store.update { listOf(task("1"), task("2")) }
+        val other = TaskFileStore(temp.root.toPath().resolve("flatpak").resolve("tasks.json"))
+        other.update { listOf(task("2"), task("3")) }
+
+        store.importFrom(other)
+        assertEquals(listOf("1", "2", "3"), store.load().taskList.map { it.id })
+        assertTrue(Files.exists(other.file.resolveSibling("tasks.json.imported")))
+
+        store.update { list -> list.filterNot { it.id == "3" } }
+        store.importFrom(other)
+        assertEquals(listOf("1", "2"), store.load().taskList.map { it.id })
+    }
 }
 
 /** Point d'entrée lancé dans un processus séparé par le test de concurrence. */

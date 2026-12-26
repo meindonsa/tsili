@@ -15,6 +15,9 @@ import java.nio.file.StandardCopyOption
  * - macOS : `~/Library/Application Support/JetBrains`
  * - Windows : `%APPDATA%\JetBrains`
  *
+ * Une IDE installée via Flatpak reçoit un `XDG_CONFIG_HOME` qui lui est propre (`~/.var/app/<id>/config`) :
+ * il est ignoré si elle a accès au dossier de configuration de l'utilisateur, pour rester sur le fichier commun.
+ *
  * Un autre dossier peut être choisi (par exemple un dossier synchronisé). Ce choix est enregistré
  * dans `tsili/settings.json`, au même endroit commun, pour que toutes les IDE le suivent.
  */
@@ -23,7 +26,16 @@ object TsiliLocation {
     const val TASKS_FILE_NAME = "tasks.json"
 
     val defaultDirectory: Path by lazy {
-        jetbrainsConfigRoot(System.getProperty("os.name"), System.getenv(), System.getProperty("user.home")).resolve("tsili")
+        jetbrainsConfigRoot(System.getProperty("os.name"), System.getenv(), System.getProperty("user.home"), flatpakInfo())
+            .resolve("tsili")
+    }
+
+    /** Fichier propre au Flatpak, utilisé par Tsili 1.0.0 à la place du fichier commun ; `null` hors de ce cas. */
+    val flatpakTasksFile: Path? by lazy {
+        System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() && flatpakInfo() != null }
+            ?.let { Path.of(it, "JetBrains", "tsili") }
+            ?.takeIf { it != defaultDirectory }
+            ?.resolve(TASKS_FILE_NAME)
     }
 
     private val settingsFile: Path get() = defaultDirectory.resolve("settings.json")
@@ -70,13 +82,40 @@ object TsiliLocation {
     }
 
     /** Dossier où les IDE JetBrains rangent leur configuration par défaut. */
-    internal fun jetbrainsConfigRoot(osName: String, env: Map<String, String>, home: String): Path {
+    internal fun jetbrainsConfigRoot(
+        osName: String,
+        env: Map<String, String>,
+        home: String,
+        flatpakInfo: String? = null,
+    ): Path {
         val os = osName.lowercase()
         return when {
             os.startsWith("windows") ->
                 Path.of(env["APPDATA"]?.takeIf { it.isNotBlank() } ?: Path.of(home, "AppData", "Roaming").toString(), "JetBrains")
             os.startsWith("mac") -> Path.of(home, "Library", "Application Support", "JetBrains")
-            else -> Path.of(env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() } ?: Path.of(home, ".config").toString(), "JetBrains")
+            else -> {
+                // Dans un Flatpak, la valeur de l'utilisateur est dans HOST_XDG_CONFIG_HOME (absente si non définie)
+                val variable = if (canAccessUserConfig(flatpakInfo)) "HOST_XDG_CONFIG_HOME" else "XDG_CONFIG_HOME"
+                Path.of(env[variable]?.takeIf { it.isNotBlank() } ?: Path.of(home, ".config").toString(), "JetBrains")
+            }
         }
+    }
+
+    /**
+     * Vrai dans un Flatpak autorisé à écrire dans le dossier de configuration de l'utilisateur. Sans cette
+     * autorisation, `~/.config` peut exister dans le bac à sable mais être temporaire : les tâches y seraient perdues.
+     */
+    private fun canAccessUserConfig(flatpakInfo: String?): Boolean {
+        val filesystems = flatpakInfo?.lineSequence()?.firstOrNull { it.startsWith("filesystems=") } ?: return false
+        return filesystems.substringAfter('=').split(';')
+            .map { it.trim().removeSuffix(":rw").removeSuffix(":create") }
+            .any { it in setOf("home", "host", "xdg-config", "~/.config") }
+    }
+
+    /** Description du bac à sable Flatpak, ou `null` si l'IDE n'est pas installée via Flatpak. */
+    private fun flatpakInfo(): String? = try {
+        Files.readString(Path.of("/.flatpak-info"))
+    } catch (_: Exception) {
+        null
     }
 }

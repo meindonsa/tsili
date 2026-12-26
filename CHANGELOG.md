@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Corrigé
+
+- IDE installées via Flatpak : elles utilisent maintenant le même fichier que les autres IDE, au lieu d'un fichier à part. Les tâches déjà créées dans ce fichier à part sont reprises automatiquement.
+
 ## 1.0.0 - 2026-12-24
 
 Première version de Tsili, la liste de tâches partagée entre toutes vos IDE JetBrains.
