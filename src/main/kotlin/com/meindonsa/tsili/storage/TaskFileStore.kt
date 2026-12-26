@@ -1,0 +1,97 @@
+package com.meindonsa.tsili.storage
+
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParseException
+import com.meindonsa.tsili.model.Task
+import com.meindonsa.tsili.model.TaskDocument
+import java.io.IOException
+import java.nio.channels.FileChannel
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
+
+class TaskStoreException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Fichier JSON des tâches, partagé par toutes les IDE JetBrains de l'utilisateur.
+ *
+ * - Lecture sans verrou : les écritures sont atomiques (fichier temporaire puis renommage),
+ *   un lecteur voit donc toujours l'ancienne ou la nouvelle version complète.
+ * - Modification sous verrou exclusif (fichier `<nom>.lock`) : deux IDE ouvertes en même
+ *   temps ne peuvent pas s'écraser, chacune relit la dernière version avant d'écrire.
+ *
+ * Opérations bloquantes : à utiliser hors EDT, et une seule à la fois par processus
+ * (deux verrous du même processus sur le même fichier lèveraient une exception).
+ */
+class TaskFileStore(val file: Path) {
+
+    private val lockFile: Path = file.resolveSibling("${file.fileName}.lock")
+
+    /** Identité de la version actuelle du fichier, pour détecter une modification faite par une autre IDE. */
+    data class Stamp(val modified: Long, val size: Long, val key: Any?)
+
+    fun exists(): Boolean = Files.exists(file)
+
+    fun stamp(): Stamp? = try {
+        val attributes = Files.readAttributes(file, BasicFileAttributes::class.java)
+        Stamp(attributes.lastModifiedTime().toMillis(), attributes.size(), attributes.fileKey())
+    } catch (_: IOException) {
+        null
+    }
+
+    /** Renvoie le document enregistré, ou un document vide si le fichier n'existe pas encore. */
+    fun load(): TaskDocument {
+        if (!Files.exists(file)) return TaskDocument()
+        val text = try {
+            Files.readString(file)
+        } catch (e: IOException) {
+            throw TaskStoreException("Impossible de lire $file (${e.message ?: e.javaClass.simpleName})", e)
+        }
+        if (text.isBlank()) return TaskDocument()
+        return try {
+            gson.fromJson(text, TaskDocument::class.java) ?: TaskDocument()
+        } catch (e: JsonParseException) {
+            throw TaskStoreException(
+                "Le fichier des tâches est illisible : $file. Corrige-le ou supprime-le ; il ne sera pas modifié d'ici là.",
+                e,
+            )
+        }
+    }
+
+    /** Lecture → modification → écriture atomique, sous verrou exclusif. Renvoie le document écrit. */
+    fun update(change: (List<Task>) -> List<Task>): TaskDocument = try {
+        Files.createDirectories(file.parent)
+        FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use {
+                val current = load()
+                val next = TaskDocument(updatedAt = System.currentTimeMillis(), tasks = change(current.taskList))
+                write(next)
+                next
+            }
+        }
+    } catch (e: IOException) {
+        throw TaskStoreException("Impossible d'enregistrer les tâches dans $file (${e.message ?: e.javaClass.simpleName})", e)
+    }
+
+    private fun write(document: TaskDocument) {
+        val temp = Files.createTempFile(file.parent, "${file.fileName}.", ".tmp")
+        try {
+            Files.writeString(temp, gson.toJson(document))
+            try {
+                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+
+    private companion object {
+        val gson: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+    }
+}

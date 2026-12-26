@@ -1,0 +1,36 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
+    <id>com.meindonsa.tsili</id>
+    <name>Tsili</name>
+    <vendor url="https://meindonsa.vercel.app">Meindonsa</vendor>
+    <description><![CDATA[
+        <p>Une liste de tâches dans votre IDE, partagée entre toutes vos IDE JetBrains.</p>
+        <ul>
+            <li>Ajouter, cocher et supprimer des tâches depuis la fenêtre « Tsili ».</li>
+            <li>Tâches groupées selon l'IDE où elles ont été créées.</li>
+            <li>Stockage local dans un fichier commun à toutes les IDE : aucun compte, aucun serveur.</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <resource-bundle>messages.TsiliBundle</resource-bundle>
+
+    <!-- Extensions defined by the plugin.
+         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Tool window dans la barre latérale droite -->
+        <toolWindow id="Tsili"
+                    anchor="right"
+                    icon="/icons/toolWindow.svg"
+                    factoryClass="com.meindonsa.tsili.ui.TsiliToolWindowFactory"/>
+
+        <!-- Paramètres › Outils › Tsili -->
+        <applicationConfigurable parentId="tools"
+                                 id="com.meindonsa.tsili.settings"
+                                 displayName="Tsili"
+                                 instance="com.meindonsa.tsili.settings.TsiliConfigurable"/>
+    </extensions>
+
+</idea-plugin>
