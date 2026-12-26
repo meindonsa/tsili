@@ -1,5 +1,7 @@
 package com.meindonsa.tsili.model
 
+import com.google.gson.JsonElement
+
 /** Une tâche. */
 data class Task(
     val id: String = "",
@@ -8,6 +10,12 @@ data class Task(
     val ide: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",
+    /**
+     * Champs du fichier que cette version de Tsili ne connaît pas, écrits par une version plus récente
+     * installée dans une autre IDE. Ils sont réécrits tels quels.
+     */
+    @Transient
+    val extra: Map<String, JsonElement> = emptyMap(),
 )
 
 /** Document JSON complet enregistré dans le fichier local commun à toutes les IDE (tasks.json). */
@@ -16,6 +24,9 @@ data class TaskDocument(
     /** Horodatage (ms) de la dernière écriture. */
     val updatedAt: Long = 0,
     val tasks: List<Task>? = null,
+    /** Champs inconnus de cette version, voir [Task.extra]. */
+    @Transient
+    val extra: Map<String, JsonElement> = emptyMap(),
 ) {
     val taskList: List<Task> get() = tasks.orEmpty()
 }

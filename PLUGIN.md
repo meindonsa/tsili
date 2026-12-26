@@ -21,7 +21,10 @@ IntelliJ IDEA (0/1)
 | Ajouter une tâche | Saisir le texte dans le champ en haut du panneau, puis cliquer sur **Ajouter** ou appuyer sur **Entrée**. |
 | Regroupement par IDE | Chaque tâche est rattachée à l'IDE dans lequel elle a été créée, et la liste est groupée par IDE. |
 | Terminer une tâche | Cocher la case de la tâche. Décocher la rouvre. |
-| Supprimer une tâche | Cliquer sur la croix à droite de la tâche. |
+| Modifier une tâche | Double-cliquer sur le titre, ou F2 sur la case. **Entrée** valide, **Échap** annule. |
+| Supprimer une tâche | Cliquer sur la corbeille à droite de la tâche. Le lien **Annuler** la rétablit pendant 10 secondes. |
+| Masquer les tâches terminées | Bouton de la barre d'outils. Le choix est propre à chaque IDE. |
+| Effacer les tâches terminées | Bouton de la barre d'outils : les supprime toutes, dans tous les groupes. Peut aussi être annulé. |
 | Mise à jour automatique | Une modification faite dans une autre IDE apparaît en 2 secondes environ. |
 | Rafraîchir | Bouton ⟳ de la barre d'outils : relit le fichier tout de suite. |
 | Paramètres | Bouton ⚙ de la barre d'outils, ou **Paramètres › Outils › Tsili** : emplacement du fichier. |
@@ -34,13 +37,14 @@ Tsili s'affiche dans une **tool window nommée « Tsili »**, placée dans la **
 
 De haut en bas, le panneau contient :
 
-1. **La barre d'outils** : Rafraîchir et Paramètres.
+1. **La barre d'outils** : Rafraîchir, Masquer les tâches terminées, Effacer les tâches terminées et Paramètres.
 2. **Le champ de saisie** (« Nouvelle tâche… ») et le bouton **Ajouter**.
 3. **La liste des tâches**, groupée par IDE :
    - chaque groupe a un titre en gras avec le nom de l'IDE et un compteur `terminées/total` ;
    - **l'IDE en cours d'utilisation apparaît toujours en premier**, et les autres suivent par ordre alphabétique ;
    - dans un groupe, les tâches à faire viennent en premier, puis les tâches terminées (en grisé), chacune par ordre de création.
-4. **Une ligne d'erreur**, en rouge, visible seulement en cas de problème (fichier illisible, dossier non accessible en écriture…).
+4. **Une ligne d'annulation**, visible 10 secondes après une suppression.
+5. **Une ligne d'erreur**, en rouge, visible seulement en cas de problème (fichier illisible, dossier non accessible en écriture…).
 
 Si aucune tâche n'existe, le panneau affiche « Aucune tâche pour le moment. ».
 
@@ -123,6 +127,8 @@ Si `tasks.json` n'est pas un JSON valide (modifié à la main, par exemple), Tsi
 | `tasks[].createdAt` | chaîne | Date de création (ISO 8601, UTC). |
 | `tasks[].updatedAt` | chaîne | Date de dernière modification (ISO 8601, UTC). |
 
+Les champs inconnus (ajoutés par une version plus récente de Tsili, par exemple) sont conservés à chaque écriture.
+
 `settings.json` (seulement si un autre dossier a été choisi) :
 
 ```json
@@ -141,9 +147,11 @@ src/main/kotlin/com/meindonsa/tsili/
 ├── service/TsiliTaskService.kt      # État partagé, surveillance du fichier, file d'opérations
 ├── settings/TsiliConfigurable.kt    # Page Paramètres › Outils › Tsili (emplacement)
 ├── ui/TsiliToolWindowFactory.kt     # Enregistrement de la tool window
-└── ui/TsiliPanel.kt                 # Interface : saisie, liste groupée, erreurs
+├── ui/TsiliPanel.kt                 # Interface : saisie, liste, annulation, erreurs
+├── ui/TaskRow.kt                    # Ligne d'une tâche et modification du titre
+└── ui/TaskGroups.kt                 # Regroupement, tri et masquage des tâches
 src/main/resources/META-INF/plugin.xml
-src/test/kotlin/com/meindonsa/tsili/storage/TaskFileStoreTest.kt
+src/test/kotlin/com/meindonsa/tsili/
 ```
 
 - **Compatibilité** : le plugin ne dépend que de `com.intellij.modules.platform`, il fonctionne donc dans toutes les IDE JetBrains.
@@ -166,7 +174,6 @@ Installation manuelle : **Paramètres › Plugins › ⚙ › Install Plugin fro
 
 ## Pistes d'évolution
 
-- Modifier le titre d'une tâche (double-clic).
-- Filtres : masquer les tâches terminées, n'afficher que l'IDE courante.
+- Filtre : n'afficher que l'IDE courante.
 - Rattacher une tâche à un projet en plus de l'IDE.
 - Bouton pour ouvrir le dossier du fichier des tâches.
