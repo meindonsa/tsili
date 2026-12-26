@@ -60,6 +60,8 @@ Par défaut, les tâches sont enregistrées dans le **dossier de configuration J
 
 Ce dossier est commun à **toutes les IDE JetBrains et à toutes leurs versions**, quel que soit leur dossier d'installation (Toolbox, `/opt`, `~/jetbrains`…). Il est propre à l'utilisateur, accessible en écriture, et n'est pas touché par les mises à jour.
 
+**Flatpak** : une IDE installée via Flatpak a son propre dossier de configuration (`~/.var/app/<id>/config`). Tsili l'ignore et utilise le fichier commun, si le Flatpak est autorisé à écrire dans le dossier personnel (c'est le cas d'IntelliJ IDEA). Sinon, la liste reste propre à cette IDE.
+
 > Le dossier d'installation des IDE n'est volontairement pas utilisé : une IDE ne peut pas savoir où sont installées les autres, ce dossier est souvent en lecture seule (`/opt`, `/Applications`, `Program Files`), et les mises à jour y créent et suppriment des dossiers.
 
 ### Choisir un autre dossier

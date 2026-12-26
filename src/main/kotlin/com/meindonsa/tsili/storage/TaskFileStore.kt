@@ -77,6 +77,26 @@ class TaskFileStore(val file: Path) {
         throw TaskStoreException("Impossible d'enregistrer les tâches dans $file (${e.message ?: e.javaClass.simpleName})", e)
     }
 
+    /**
+     * Ajoute les tâches de [other] absentes d'ici, puis renomme son fichier en `<nom>.imported`
+     * pour ne les reprendre qu'une fois.
+     */
+    fun importFrom(other: TaskFileStore) {
+        if (other.file == file || !other.exists()) return
+        val imported = other.load().taskList
+        if (imported.isNotEmpty()) {
+            update { list ->
+                val known = list.mapTo(HashSet()) { it.id }
+                list + imported.filter { it.id !in known }
+            }
+        }
+        try {
+            Files.move(other.file, other.file.resolveSibling("${other.file.fileName}.imported"), StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: IOException) {
+            throw TaskStoreException("Impossible de renommer ${other.file} (${e.message ?: e.javaClass.simpleName})", e)
+        }
+    }
+
     private fun write(document: TaskDocument) {
         val temp = Files.createTempFile(file.parent, "${file.fileName}.", ".tmp")
         try {
