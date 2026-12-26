@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### Ajouté
+
+### Modifié
+
+### Corrigé
+
+### Supprimé
+
+## 1.0.1 - 2026-12-26
+
 ### Corrigé
 
 - IDE installées via Flatpak : elles utilisent maintenant le même fichier que les autres IDE, au lieu d'un fichier à part. Les tâches déjà créées dans ce fichier à part sont reprises automatiquement.
