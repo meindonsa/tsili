@@ -6,6 +6,16 @@
 
 ### Ajouté
 
+### Modifié
+
+### Corrigé
+
+### Supprimé
+
+## 1.2.0 - 2026-12-28
+
+### Ajouté
+
 - Une nouvelle tâche est rattachée au projet ouvert, dont le nom s'affiche sous le titre.
 - Bouton « Ce projet uniquement » dans la barre d'outils pour n'afficher que les tâches du projet ouvert.
 - Menu du clic droit sur une tâche : modifier, rattacher à ce projet, détacher du projet, supprimer.
@@ -13,10 +23,6 @@
 ### Modifié
 
 - « Effacer les tâches terminées » se limite au projet ouvert quand le filtre est actif.
-
-### Corrigé
-
-### Supprimé
 
 ## 1.1.0 - 2026-12-26
 
