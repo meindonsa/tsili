@@ -22,7 +22,9 @@ IntelliJ IDEA (0/1)
 | Regroupement par IDE | Chaque tâche est rattachée à l'IDE dans lequel elle a été créée, et la liste est groupée par IDE. |
 | Rattachement au projet | Une nouvelle tâche est rattachée au projet ouvert. Son nom s'affiche sous le titre. |
 | Ce projet uniquement | Bouton de la barre d'outils : n'affiche que les tâches du projet ouvert. Le choix est propre à chaque projet. |
-| Menu d'une tâche | Clic droit : modifier, rattacher à ce projet, détacher du projet, supprimer. |
+| Relier au code | Clic droit dans l'éditeur, **Ajouter une tâche Tsili ici…** : la tâche est reliée à la ligne courante. Le texte sélectionné est proposé comme titre. |
+| Revenir au code | Cliquer sur le lien sous le titre, par exemple `Main.kt:42`. |
+| Menu d'une tâche | Clic droit : modifier, rattacher à ce projet, détacher du projet, ouvrir le code, relier à la ligne courante, retirer le lien, supprimer. |
 | Terminer une tâche | Cocher la case de la tâche. Décocher la rouvre. |
 | Modifier une tâche | Double-cliquer sur le titre, ou F2 sur la case. **Entrée** valide, **Échap** annule. |
 | Supprimer une tâche | Cliquer sur la corbeille à droite de la tâche. Le lien **Annuler** la rétablit pendant 10 secondes. |
@@ -79,6 +81,12 @@ Dans **Paramètres › Outils › Tsili**, le champ **Dossier** permet de choisi
 - Si le nouveau dossier ne contient pas encore de fichier `tasks.json`, la liste actuelle y est copiée. S'il en contient déjà un, c'est celui-là qui est utilisé.
 - Le chemin doit être absolu ; `~` désigne le dossier personnel.
 
+### Lien vers le code
+
+Le lien garde le fichier, le numéro et le texte de la ligne. À l'ouverture, Tsili cherche la ligne de même texte la plus proche de l'ancienne position : le lien reste donc juste si du code a été ajouté ou retiré au-dessus. Si la ligne elle-même a été modifiée, il ouvre l'ancien numéro. Le numéro affiché reste celui de la création du lien.
+
+Seuls les fichiers présents sur le disque peuvent être reliés (pas le contenu d'une bibliothèque, par exemple). Si le fichier a été déplacé ou supprimé, un message l'indique.
+
 ### Plusieurs IDE ouvertes en même temps
 
 - **Chaque modification** (ajout, cochage, suppression) se fait sous **verrou exclusif** (fichier `tasks.json.lock`) : relire le fichier, appliquer le changement, réécrire. Deux IDE qui modifient la liste au même moment ne peuvent donc pas s'écraser.
@@ -94,7 +102,7 @@ Si `tasks.json` n'est pas un JSON valide (modifié à la main, par exemple), Tsi
 ### Limites connues
 
 - Un projet déplacé ou renommé sur le disque n'est plus reconnu : ses tâches restent dans la liste complète, et le clic droit permet de les rattacher de nouveau.
-- Tsili 1.0 efface le projet des tâches quand il modifie la liste. Installer la 1.1 ou plus récente dans toutes les IDE.
+- Tsili 1.0 efface le projet et le lien des tâches quand il modifie la liste. Installer la 1.1 ou plus récente dans toutes les IDE.
 - Avec un dossier synchronisé, deux machines qui modifient la liste pendant que la synchronisation est coupée peuvent créer un conflit, géré par l'outil de synchronisation (souvent un fichier « copie en conflit »).
 
 ---
@@ -115,7 +123,8 @@ Si `tasks.json` n'est pas un JSON valide (modifié à la main, par exemple), Tsi
       "ide": "WebStorm",
       "createdAt": "2026-12-20T21:30:00Z",
       "updatedAt": "2026-12-20T21:45:12Z",
-      "project": { "name": "webshop", "path": "~/code/webshop" }
+      "project": { "name": "webshop", "path": "~/code/webshop" },
+      "link": { "file": "~/code/webshop/src/users.ts", "line": 42, "text": "export class UserService {" }
     }
   ]
 }
@@ -132,6 +141,7 @@ Si `tasks.json` n'est pas un JSON valide (modifié à la main, par exemple), Tsi
 | `tasks[].createdAt` | chaîne | Date de création (ISO 8601, UTC). |
 | `tasks[].updatedAt` | chaîne | Date de dernière modification (ISO 8601, UTC). |
 | `tasks[].project` | objet | Projet de la tâche ; absent pour une tâche générale. `name` est affiché, `path` (dossier, `~` = dossier personnel) sert à reconnaître le projet. |
+| `tasks[].link` | objet | Ligne de code reliée ; absent sans lien. `file` : chemin du fichier ; `line` : numéro, à partir de 1 ; `text` : contenu de la ligne, sans les espaces autour (200 caractères au plus). |
 
 Les champs inconnus (ajoutés par une version plus récente de Tsili, par exemple) sont conservés à chaque écriture.
 
@@ -147,14 +157,16 @@ Les champs inconnus (ajoutés par une version plus récente de Tsili, par exempl
 
 ```
 src/main/kotlin/com/meindonsa/tsili/
-├── model/Task.kt                    # Task, TaskProject et TaskDocument (format JSON)
+├── model/Task.kt                    # Task, TaskProject, TaskLink et TaskDocument (format JSON)
 ├── storage/TaskFileStore.kt         # Lecture, modification sous verrou, écriture atomique du fichier
 ├── storage/TsiliLocation.kt         # Emplacement par défaut (dossier de configuration JetBrains) et dossier choisi
 ├── service/TsiliTaskService.kt      # État partagé, surveillance du fichier, file d'opérations
 ├── service/ProjectTasks.kt          # Projet ouvert et tâches qui lui sont rattachées
+├── service/CodeLinks.kt             # Création et ouverture des liens vers le code
 ├── settings/TsiliConfigurable.kt    # Page Paramètres › Outils › Tsili (emplacement)
 ├── ui/TsiliToolWindowFactory.kt     # Enregistrement de la tool window
 ├── ui/TsiliPanel.kt                 # Interface : saisie, liste, annulation, erreurs
+├── ui/AddTaskHereAction.kt          # Action du menu de l'éditeur
 ├── ui/TaskRow.kt                    # Ligne d'une tâche et modification du titre
 └── ui/TaskGroups.kt                 # Regroupement, tri et masquage des tâches
 src/main/resources/META-INF/plugin.xml

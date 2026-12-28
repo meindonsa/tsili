@@ -3,13 +3,16 @@ package com.meindonsa.tsili.ui
 import com.intellij.openapi.ui.popup.IconButton
 import com.intellij.ui.InplaceButton
 import com.intellij.ui.PopupHandler
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
+import com.intellij.ui.components.panels.HorizontalLayout
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import com.meindonsa.tsili.model.Task
+import com.meindonsa.tsili.model.TaskLink
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.event.ActionEvent
@@ -26,7 +29,8 @@ import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 
 /**
- * Ligne d'une tâche : case à cocher, titre (sur plusieurs lignes si besoin), nom du projet et bouton Supprimer.
+ * Ligne d'une tâche : case à cocher, titre (sur plusieurs lignes si besoin), nom du projet,
+ * lien vers le code et bouton Supprimer.
  * Un double-clic sur le titre, ou F2 sur la case, permet de le modifier : Entrée ou la perte du focus
  * valide, Échap annule.
  */
@@ -40,6 +44,9 @@ internal class TaskRow(
         fun toggled(task: Task, done: Boolean)
         fun renamed(task: Task, title: String)
         fun deleted(task: Task)
+
+        /** Clic sur le lien vers le code. */
+        fun linkOpened(link: TaskLink)
 
         /** Clic droit sur la ligne. */
         fun menuRequested(task: Task, component: Component, x: Int, y: Int)
@@ -65,15 +72,30 @@ internal class TaskRow(
         })
     }
 
-    /** Titre, ou champ de saisie pendant la modification, avec le nom du projet en dessous. */
+    /** Lien vers le code, si la tâche en a un. */
+    private val link = task.link?.let { link ->
+        ActionLink(link.label) { listener.linkOpened(link) }.apply {
+            font = JBFont.small()
+            toolTipText = link.file
+        }
+    }
+
+    /** Titre, ou champ de saisie pendant la modification, avec le projet et le lien en dessous. */
     private val content = JPanel(BorderLayout()).apply {
         isOpaque = false
         add(title, BorderLayout.CENTER)
-        task.project?.name?.takeIf { showProject && it.isNotBlank() }?.let { name ->
-            add(JBLabel(name).apply {
+        val project = task.project?.name?.takeIf { showProject && it.isNotBlank() }?.let { name ->
+            JBLabel(name).apply {
                 font = JBFont.small()
                 foreground = UIUtil.getContextHelpForeground()
+            }
+        }
+        val details = listOfNotNull(project, link)
+        if (details.isNotEmpty()) {
+            add(JPanel(HorizontalLayout(JBUI.scale(8))).apply {
+                isOpaque = false
                 border = JBUI.Borders.empty(0, 2, 3, 0)
+                details.forEach { add(it) }
             }, BorderLayout.SOUTH)
         }
     }
@@ -95,7 +117,7 @@ internal class TaskRow(
             override fun invokePopup(component: Component, x: Int, y: Int) =
                 listener.menuRequested(task, component, x, y)
         }
-        listOf(this, title, content).forEach { it.addMouseListener(menu) }
+        listOfNotNull(this, title, content, link).forEach { it.addMouseListener(menu) }
         add(alignedTop(checkBox), BorderLayout.WEST)
         add(content, BorderLayout.CENTER)
         add(alignedTop(deleteButton), BorderLayout.EAST)
