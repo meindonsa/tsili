@@ -9,6 +9,7 @@
         <ul>
             <li>Ajouter, cocher et supprimer des tâches depuis la fenêtre « Tsili ».</li>
             <li>Tâches groupées selon l'IDE où elles ont été créées.</li>
+            <li>Tâches rattachées au projet ouvert, et reliées à une ligne de code si besoin.</li>
             <li>Stockage local dans un fichier commun à toutes les IDE : aucun compte, aucun serveur.</li>
         </ul>
     ]]></description>
@@ -32,5 +33,16 @@
                                  displayName="Tsili"
                                  instance="com.meindonsa.tsili.settings.TsiliConfigurable"/>
     </extensions>
+
+    <actions>
+        <!-- Clic droit dans l'éditeur -->
+        <action id="com.meindonsa.tsili.AddTaskHere"
+                class="com.meindonsa.tsili.ui.AddTaskHereAction"
+                text="Ajouter une tâche Tsili ici…"
+                description="Ajouter une tâche reliée à la ligne courante"
+                icon="/icons/toolWindow.svg">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+    </actions>
 
 </idea-plugin>

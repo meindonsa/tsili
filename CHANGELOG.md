@@ -6,6 +6,10 @@
 
 ### Ajouté
 
+- Relier une tâche à une ligne de code : clic droit dans l'éditeur, « Ajouter une tâche Tsili ici… ».
+- Un clic sur le lien affiché sous le titre ouvre le fichier à la bonne ligne, même si le code a bougé.
+- Menu du clic droit sur une tâche : ouvrir le code, relier à la ligne courante, retirer le lien.
+
 ### Modifié
 
 ### Corrigé

@@ -10,6 +10,7 @@ import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.meindonsa.tsili.model.Task
+import com.meindonsa.tsili.model.TaskLink
 import com.meindonsa.tsili.model.TaskProject
 import com.meindonsa.tsili.storage.TaskFileStore
 import com.meindonsa.tsili.storage.TaskStoreException
@@ -87,15 +88,15 @@ class TsiliTaskService : Disposable {
         load()
     }
 
-    /** Ajoute une tâche, rattachée à [project] s'il est fourni. */
-    fun add(title: String, project: TaskProject?) {
+    /** Ajoute une tâche, rattachée à [project] et reliée à [link] s'ils sont fournis. */
+    fun add(title: String, project: TaskProject?, link: TaskLink? = null) {
         val text = title.trim()
         if (text.isEmpty()) return
         val ide = currentIde
         val id = UUID.randomUUID().toString()
         run {
             val now = Instant.now().toString()
-            write { list -> list + Task(id, text, false, ide, now, now, project) }
+            write { list -> list + Task(id, text, false, ide, now, now, project, link) }
         }
     }
 
@@ -110,6 +111,10 @@ class TsiliTaskService : Disposable {
     /** Rattache la tâche à [project], ou la détache de son projet (`null`). */
     fun setProject(task: Task, project: TaskProject?) =
         change(task.id, { it.copy(project = project) }, { it.copy(project = task.project) })
+
+    /** Relie la tâche à une ligne de code, ou retire son lien (`null`). */
+    fun setLink(task: Task, link: TaskLink?) =
+        change(task.id, { it.copy(link = link) }, { it.copy(link = task.link) })
 
     /** Supprime [deleted] ; [undoDelete] peut les rétablir pendant quelques secondes. */
     fun delete(deleted: List<Task>) = run {

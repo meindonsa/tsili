@@ -7,6 +7,7 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
@@ -22,9 +23,12 @@ import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import com.meindonsa.tsili.model.Task
+import com.meindonsa.tsili.model.TaskLink
 import com.meindonsa.tsili.service.TsiliTaskService
 import com.meindonsa.tsili.service.TsiliTaskService.Status
+import com.meindonsa.tsili.service.linkAt
 import com.meindonsa.tsili.service.ofProject
+import com.meindonsa.tsili.service.openLink
 import com.meindonsa.tsili.service.taskProject
 import com.meindonsa.tsili.settings.TsiliConfigurable
 import java.awt.BorderLayout
@@ -72,6 +76,8 @@ class TsiliPanel(private val project: Project, parent: Disposable) : SimpleToolW
         override fun toggled(task: Task, done: Boolean) = service.setDone(task, done)
         override fun renamed(task: Task, title: String) = service.rename(task, title)
         override fun deleted(task: Task) = service.delete(listOf(task))
+
+        override fun linkOpened(link: TaskLink) = openLink(project, link)
 
         override fun menuRequested(task: Task, component: Component, x: Int, y: Int) {
             ActionManager.getInstance().createActionPopupMenu("TsiliTask", createTaskActions(task))
@@ -182,6 +188,12 @@ class TsiliPanel(private val project: Project, parent: Disposable) : SimpleToolW
         if (task.project != null) {
             add(DumbAwareAction.create("Détacher du projet") { service.setProject(task, null) })
         }
+        addSeparator()
+        task.link?.let { link -> add(DumbAwareAction.create("Ouvrir le code") { openLink(project, link) }) }
+        FileEditorManager.getInstance(project).selectedTextEditor?.let { linkAt(it) }?.let { link ->
+            if (link != task.link) add(DumbAwareAction.create("Relier à ${link.label}") { service.setLink(task, link) })
+        }
+        if (task.link != null) add(DumbAwareAction.create("Retirer le lien") { service.setLink(task, null) })
         addSeparator()
         add(DumbAwareAction.create("Supprimer") { service.delete(listOf(task)) })
     }
