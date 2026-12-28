@@ -2,6 +2,9 @@ package com.meindonsa.tsili.model
 
 import com.google.gson.JsonElement
 
+/** Projet auquel une tâche est rattachée. [path] l'identifie, avec `~` pour le dossier personnel. */
+data class TaskProject(val name: String = "", val path: String = "")
+
 /** Une tâche. */
 data class Task(
     val id: String = "",
@@ -10,6 +13,8 @@ data class Task(
     val ide: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** `null` : tâche générale, sans projet. */
+    val project: TaskProject? = null,
     /**
      * Champs du fichier que cette version de Tsili ne connaît pas, écrits par une version plus récente
      * installée dans une autre IDE. Ils sont réécrits tels quels.

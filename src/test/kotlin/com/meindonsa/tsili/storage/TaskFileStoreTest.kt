@@ -2,6 +2,7 @@ package com.meindonsa.tsili.storage
 
 import com.google.gson.JsonParser
 import com.meindonsa.tsili.model.Task
+import com.meindonsa.tsili.model.TaskProject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -156,7 +157,7 @@ class TaskFileStoreTest {
         Files.writeString(
             store.file,
             """{"version": 2, "projects": ["api"], "tasks": [
-                {"id": "1", "title": "Un", "project": {"name": "api"}, "note": null}, {"id": "2", "title": "Deux", "line": 12}
+                {"id": "1", "title": "Un", "project": {"name": "api", "path": "~/api"}, "link": {"line": 3}, "note": null}, {"id": "2", "title": "Deux", "line": 12}
             ]}""",
         )
 
@@ -167,7 +168,9 @@ class TaskFileStoreTest {
         assertEquals("api", json.getAsJsonArray("projects").single().asString)
         val (one, two, three) = json.getAsJsonArray("tasks").map { it.asJsonObject }
         assertTrue(one.get("done").asBoolean)
-        assertEquals("api", one.getAsJsonObject("project").get("name").asString)
+        assertEquals(3, one.getAsJsonObject("link").get("line").asInt)
+        assertEquals("~/api", one.getAsJsonObject("project").get("path").asString)
+        assertEquals(TaskProject("api", "~/api"), store.load().taskList.first().project)
         assertEquals(12, two.get("line").asInt)
         assertEquals(setOf("id", "title", "done", "ide", "createdAt", "updatedAt"), three.keySet())
     }

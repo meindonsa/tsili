@@ -135,7 +135,7 @@ class TaskFileStore(val file: Path) {
     private companion object {
         val gson: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
 
-        val taskFields = setOf("id", "title", "done", "ide", "createdAt", "updatedAt")
+        val taskFields = setOf("id", "title", "done", "ide", "createdAt", "updatedAt", "project")
         val documentFields = setOf("version", "updatedAt", "tasks")
     }
 }

@@ -8,7 +8,7 @@ import com.intellij.ui.content.ContentFactory
 
 class TsiliToolWindowFactory : ToolWindowFactory, DumbAware {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
-        val panel = TsiliPanel(toolWindow.disposable)
+        val panel = TsiliPanel(project, toolWindow.disposable)
         val content = ContentFactory.getInstance().createContent(panel, null, false)
         toolWindow.contentManager.addContent(content)
     }
