@@ -3,13 +3,17 @@ package com.meindonsa.tsili.service
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.colors.EditorColors
+import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.meindonsa.tsili.model.TaskLink
+import javax.swing.Timer
 import kotlin.math.abs
 
 /** Lien vers la ligne du curseur, ou le début de la sélection ; `null` si le fichier n'est pas sur le disque. */
@@ -36,12 +40,23 @@ internal fun openLink(project: Project, link: TaskLink) {
         }
         application.invokeLater({
             if (file != null && file.isValid) {
-                OpenFileDescriptor(project, file, line, 0).navigate(true)
+                val target = OpenFileDescriptor(project, file, line, 0)
+                val editor = FileEditorManager.getInstance(project).openTextEditor(target, true)
+                if (editor != null) highlightLine(editor, line) else target.navigate(true)
             } else {
                 Messages.showWarningDialog(project, "Le fichier « ${link.file} » est introuvable.", "Tsili")
             }
         }, project.disposed)
     }
+}
+
+/** Met la ligne en surbrillance quelques secondes, avec la couleur des résultats de recherche du thème. */
+private fun highlightLine(editor: Editor, line: Int) {
+    if (line >= editor.document.lineCount) return
+    val highlighter = editor.markupModel
+        .addLineHighlighter(EditorColors.SEARCH_RESULT_ATTRIBUTES, line, HighlighterLayer.SELECTION - 1)
+    // Sans effet si l'éditeur a été fermé entre-temps
+    Timer(HIGHLIGHT_MS) { highlighter.dispose() }.apply { isRepeats = false }.start()
 }
 
 /**
@@ -59,3 +74,4 @@ internal fun localPath(path: String, home: String): String =
     if (path.startsWith("~/")) home.replace('\\', '/').trimEnd('/') + path.substring(1) else path
 
 private const val MAX_LINE_TEXT = 200
+private const val HIGHLIGHT_MS = 2000

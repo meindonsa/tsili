@@ -23,7 +23,7 @@ IntelliJ IDEA (0/1)
 | Rattachement au projet | Une nouvelle tâche est rattachée au projet ouvert. Son nom s'affiche sous le titre. |
 | Ce projet uniquement | Bouton de la barre d'outils : n'affiche que les tâches du projet ouvert. Le choix est propre à chaque projet. |
 | Relier au code | Clic droit dans l'éditeur, **Ajouter une tâche Tsili ici…** : la tâche est reliée à la ligne courante. Le texte sélectionné est proposé comme titre. |
-| Revenir au code | Cliquer sur le lien sous le titre, par exemple `Main.kt:42`. |
+| Revenir au code | Cliquer sur le lien sous le titre, par exemple `Main.kt:42`. La ligne est mise en surbrillance pendant 2 secondes. |
 | Menu d'une tâche | Clic droit : modifier, rattacher à ce projet, détacher du projet, ouvrir le code, relier à la ligne courante, retirer le lien, supprimer. |
 | Terminer une tâche | Cocher la case de la tâche. Décocher la rouvre. |
 | Modifier une tâche | Double-cliquer sur le titre, ou F2 sur la case. **Entrée** valide, **Échap** annule. |
