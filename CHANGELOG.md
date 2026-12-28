@@ -6,13 +6,17 @@
 
 ### Ajouté
 
-- La ligne reliée à une tâche est mise en surbrillance pendant 2 secondes quand on ouvre son lien.
-
 ### Modifié
 
 ### Corrigé
 
 ### Supprimé
+
+## 1.4.0 - 2026-12-28
+
+### Ajouté
+
+- La ligne reliée à une tâche est mise en surbrillance pendant 2 secondes quand on ouvre son lien.
 
 ## 1.3.0 - 2026-12-28
 
