@@ -190,7 +190,8 @@ Pour distribuer votre propre version à côté de Tsili, sans que les deux se g�
 |---|---|
 | Identifiant, nom et auteur du plugin | `<id>`, `<name>` et `<vendor>` dans `src/main/resources/META-INF/plugin.xml` |
 | Identifiants du panneau, de l'action et de la page de paramètres | Même fichier |
-| Identifiant, nom et description annoncés pour les mises à jour | `updatePlugins.xml` dans `.github/scripts/prepare-release.sh` (l'`id` doit être celui de `plugin.xml`) |
+| Identifiant et nom annoncés pour les mises à jour | `updatePlugins.xml` dans `.github/scripts/prepare-release.sh` (l'`id` doit être celui de `plugin.xml`) ; la description est reprise de `plugin.xml` |
+| Adresses de la capture et du guide dans la page du plugin | `<description>` de `src/main/resources/META-INF/plugin.xml` |
 | Nom du `.zip` | `rootProject.name` dans `settings.gradle.kts`, puis `tsili-` et `tsili/lib/` dans `prepare-release.sh` et `release.yml` |
 | Clés des préférences | `com.meindonsa.tsili.…` dans `TsiliTaskService.kt` et `TsiliPanel.kt` |
 | Dossier des tâches | `"tsili"` dans `TsiliLocation.kt`, sauf pour partager la liste avec Tsili |

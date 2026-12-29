@@ -6,6 +6,8 @@
 
 ### Ajouté
 
+- La page du plugin, dans Paramètres › Plugins, montre une capture du panneau et mène au guide d'utilisation.
+
 ### Modifié
 
 ### Corrigé

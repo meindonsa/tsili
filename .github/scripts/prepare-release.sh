@@ -17,8 +17,11 @@ mkdir -p "$OUT"
 # Version minimale d'IDE, telle qu'elle est inscrite dans le plugin construit
 SINCE_BUILD=$(unzip -p "build/distributions/$ZIP" "tsili/lib/tsili-$VERSION.jar" > "$OUT/plugin.jar" \
   && unzip -p "$OUT/plugin.jar" META-INF/plugin.xml | sed -n 's/.*since-build="\([^"]*\)".*/\1/p')
+# Description affichée par l'IDE quand elle propose une mise à jour : la même que dans le plugin
+DESCRIPTION=$(unzip -p "$OUT/plugin.jar" META-INF/plugin.xml | sed -n '/<description>/,/<\/description>/p')
 rm -f "$OUT/plugin.jar"
 test -n "$SINCE_BUILD"
+test -n "$DESCRIPTION"
 
 cat >> "$OUT/notes.md" <<NOTES
 
@@ -36,7 +39,7 @@ cat > "$OUT/updatePlugins.xml" <<XML
     <plugin id="com.meindonsa.tsili" url="$REPO_URL/releases/download/v$VERSION/$ZIP" version="$VERSION">
         <idea-version since-build="$SINCE_BUILD"/>
         <name>Tsili</name>
-        <description>Liste de tâches partagée entre toutes les IDE JetBrains.</description>
+$DESCRIPTION
     </plugin>
 </plugins>
 XML

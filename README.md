@@ -9,16 +9,10 @@ panneau où noter ce que vous avez à faire, sans quitter votre code.
 - **Reliée à votre travail** : chaque tâche connaît son projet et peut mener à une ligne de code.
 - **Chez vous** : les tâches restent dans un fichier sur votre ordinateur. Aucun compte, aucun serveur.
 
-```
-WebStorm (1/2)
-  [ ] Gérer l'erreur de sauvegarde
-      webshop  OrderService.ts:42
-  [x] Gestion des utilisateurs
-      webshop
-IntelliJ IDEA (0/1)
-  [ ] Définition de l'API
-      api
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panneau-dark.png">
+  <img src="docs/images/panneau-light.png" alt="Panneau Tsili : tâches groupées par IDE, avec leur projet et leur lien vers le code" width="340">
+</picture>
 
 **Sommaire** : [Installation](#installation) · [Mises à jour automatiques](#mises-à-jour-automatiques) ·
 [Utilisation](#utilisation) · [Où sont mes tâches ?](#où-sont-mes-tâches-) ·
@@ -82,8 +76,13 @@ Le clic droit sur une tâche permet de la **rattacher à ce projet** ou de la **
 1. Dans l'éditeur, faire un clic droit sur la ligne concernée, puis choisir **Ajouter une tâche Tsili ici…**
 2. Donner un titre à la tâche. Si du texte était sélectionné, il est déjà proposé.
 
-Un lien comme `OrderService.ts:42` s'affiche sous le titre. Un clic ouvre le fichier et met la ligne en surbrillance
+Un lien comme `OrderService.java:12` s'affiche sous le titre. Un clic ouvre le fichier et met la ligne en surbrillance
 pendant 2 secondes. Si du code a été ajouté ou retiré au-dessus, Tsili retrouve la ligne grâce à son texte.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/lien-dark.png">
+  <img src="docs/images/lien-light.png" alt="Ligne de code mise en surbrillance après un clic sur le lien de la tâche" width="900">
+</picture>
 
 Pour une tâche qui existe déjà, placer le curseur sur la ligne, puis faire un clic droit sur la tâche et choisir
 **Relier à…**. Le même menu permet de retirer le lien.
@@ -127,7 +126,8 @@ Syncthing, Nextcloud…).
 
 **Mes tâches sont-elles envoyées sur Internet ?**
 Non. Tsili lit et écrit seulement des fichiers sur votre ordinateur. Elles n'en sortent que si vous choisissez vous-même
-un dossier synchronisé.
+un dossier synchronisé. Seule la capture d'écran de la page du plugin (**Paramètres › Plugins**) est chargée depuis
+GitHub, par l'IDE.
 
 **Puis-je utiliser plusieurs IDE en même temps ?**
 Oui. Deux IDE ne peuvent pas écraser leurs modifications, même faites au même moment.
