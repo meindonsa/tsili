@@ -1,7 +1,9 @@
 package com.meindonsa.tsili.service
 
 import com.meindonsa.tsili.model.TaskLink
+import com.meindonsa.tsili.model.TaskProject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CodeLinksTest {
@@ -17,11 +19,25 @@ class CodeLinksTest {
     }
 
     @Test
-    fun `sans la ligne d'origine, l'ancienne position est gardée`() {
-        assertEquals(2, findLine(listOf("a", "b", "c", "d"), link))
-        assertEquals(1, findLine(listOf("a", "b"), link))
-        assertEquals(0, findLine(emptyList(), link))
-        assertEquals(2, findLine(listOf("", "b", "c", ""), link.copy(text = "")))
+    fun `une ligne disparue est signalée`() {
+        assertNull(findLine(listOf("a", "b", "c", "d"), link))
+        assertNull(findLine(emptyList(), link))
+        // Lien créé sur une ligne vide : seule la position compte
+        assertEquals(2, findLine(listOf("", "b", "", ""), link.copy(text = "")))
+        assertNull(findLine(listOf("a", "b"), link.copy(text = "")))
+    }
+
+    @Test
+    fun `le message dit si c'est le projet ou le fichier qui n'existe plus`() {
+        val api = TaskProject("api", "~/api")
+        fun message(project: TaskProject?, vararg directories: String) =
+            missingFileMessage(link, project) { it in directories }.lines().first()
+
+        assertEquals("Le projet « api » n'existe plus.", message(api))
+        assertEquals("Le fichier « Main.kt » n'existe plus.", message(api, "~/api"))
+        assertEquals("Le fichier « Main.kt » n'existe plus.", message(null))
+        // Le fichier n'était pas dans le projet de la tâche
+        assertEquals("Le fichier « Main.kt » n'existe plus.", message(TaskProject("ap", "~/ap")))
     }
 
     @Test
