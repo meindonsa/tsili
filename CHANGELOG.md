@@ -6,16 +6,22 @@
 
 ### Ajouté
 
-- Un message précise si le projet, le fichier ou la ligne relié à une tâche n'existe plus.
-- La page du plugin, dans Paramètres › Plugins, montre une capture du panneau et mène au guide d'utilisation.
-
 ### Modifié
 
 ### Corrigé
 
-- Une autre ligne n'est plus mise en surbrillance quand la ligne reliée a disparu.
-
 ### Supprimé
+
+## 1.5.0 - 2026-12-30
+
+### Ajouté
+
+- Un message précise si le projet, le fichier ou la ligne relié à une tâche n'existe plus.
+- La page du plugin, dans Paramètres › Plugins, montre une capture du panneau et mène au guide d'utilisation.
+
+### Corrigé
+
+- Une autre ligne n'est plus mise en surbrillance quand la ligne reliée a disparu.
 
 ## 1.4.0 - 2026-12-28
 
