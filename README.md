@@ -140,9 +140,10 @@ installée avec Flatpak garde sa propre liste si elle n'a pas le droit d'écrire
 Un projet est reconnu par son dossier. Désactivez **Ce projet uniquement** pour retrouver ses tâches, puis rattachez-les
 par le clic droit.
 
-**Le lien d'une tâche ouvre la mauvaise ligne, ou le fichier est introuvable.**
-La ligne a été modifiée, ou le fichier déplacé. Placez le curseur au bon endroit, puis choisissez **Relier à…** dans le
-menu de la tâche.
+**Tsili indique que le projet, le fichier ou la ligne n'existe plus.**
+Le code relié à la tâche a été supprimé, déplacé, renommé ou modifié. Si c'est la ligne, le fichier s'ouvre à son ancienne
+position. Pour refaire le lien, placez le curseur au bon endroit, puis choisissez **Relier à…** dans le menu de la
+tâche.
 
 **Tsili indique que le fichier des tâches est illisible.**
 Le fichier a sans doute été modifié à la main. Tsili n'y touche pas, pour ne rien perdre : corrigez-le, ou renommez-le

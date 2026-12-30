@@ -77,7 +77,7 @@ class TsiliPanel(private val project: Project, parent: Disposable) : SimpleToolW
         override fun renamed(task: Task, title: String) = service.rename(task, title)
         override fun deleted(task: Task) = service.delete(listOf(task))
 
-        override fun linkOpened(link: TaskLink) = openLink(project, link)
+        override fun linkOpened(task: Task, link: TaskLink) = openLink(project, link, task.project)
 
         override fun menuRequested(task: Task, component: Component, x: Int, y: Int) {
             ActionManager.getInstance().createActionPopupMenu("TsiliTask", createTaskActions(task))
@@ -189,7 +189,7 @@ class TsiliPanel(private val project: Project, parent: Disposable) : SimpleToolW
             add(DumbAwareAction.create("Détacher du projet") { service.setProject(task, null) })
         }
         addSeparator()
-        task.link?.let { link -> add(DumbAwareAction.create("Ouvrir le code") { openLink(project, link) }) }
+        task.link?.let { link -> add(DumbAwareAction.create("Ouvrir le code") { openLink(project, link, task.project) }) }
         FileEditorManager.getInstance(project).selectedTextEditor?.let { linkAt(it) }?.let { link ->
             if (link != task.link) add(DumbAwareAction.create("Relier à ${link.label}") { service.setLink(task, link) })
         }

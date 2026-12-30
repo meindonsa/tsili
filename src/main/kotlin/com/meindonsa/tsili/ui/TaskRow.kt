@@ -46,7 +46,7 @@ internal class TaskRow(
         fun deleted(task: Task)
 
         /** Clic sur le lien vers le code. */
-        fun linkOpened(link: TaskLink)
+        fun linkOpened(task: Task, link: TaskLink)
 
         /** Clic droit sur la ligne. */
         fun menuRequested(task: Task, component: Component, x: Int, y: Int)
@@ -74,7 +74,7 @@ internal class TaskRow(
 
     /** Lien vers le code, si la tâche en a un. */
     private val link = task.link?.let { link ->
-        ActionLink(link.label) { listener.linkOpened(link) }.apply {
+        ActionLink(link.label) { listener.linkOpened(task, link) }.apply {
             font = JBFont.small()
             toolTipText = link.file
         }
