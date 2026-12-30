@@ -12,6 +12,8 @@
             <li>Tâches rattachées au projet ouvert, et reliées à une ligne de code si besoin.</li>
             <li>Stockage local dans un fichier commun à toutes les IDE : aucun compte, aucun serveur.</li>
         </ul>
+        <p><a href="https://github.com/meindonsa/tsili#readme">Guide d'utilisation</a></p>
+        <p><img src="https://raw.githubusercontent.com/meindonsa/tsili/master/docs/images/panneau-dark.png" alt="Panneau Tsili" width="340" height="560"></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
